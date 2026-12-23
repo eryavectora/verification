@@ -30,7 +30,6 @@ dl div{padding:13px 0;border-bottom:1px solid var(--ligne)}
 dt{color:var(--pale);font-size:14px}
 dd{margin:2px 0 0;font-weight:600;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
 .nom dd{font:800 23px/1.25 Titre,sans-serif}
-.conseil{font-size:14.5px}
 form{margin-top:22px}
 label{display:block;font-weight:600;margin-bottom:8px}
 .rang{display:flex;gap:10px}
@@ -95,7 +94,7 @@ function resultat(d,n){
     ['Délivrée à',d.nom,'nom'],['Formation',d.formation],['Dates',periode(d.debut,d.fin)],['Par',d.entite],['Délivrée le',date(d.le)],['Numéro',d.numero]]
    :[['Reçu de',d.nom,'nom'],['Montant',montant(d.montant)],['Pour',d.formation],['Par',d.entite],['Le',date(d.le)],['Numéro',d.numero]];
   if(d.annule){montrer('rouge','non',att?'Cette attestation n’est plus valable':'Reçu annulé',att?'Elle a été annulée ou remplacée par une autre.':'Ce paiement a été annulé.',[fiche(d,lignes),autre()]);return}
-  montrer('vert','oui',att?'Attestation authentique':'Reçu authentique','',[fiche(d,lignes),el('p','conseil','Comparez avec le papier. Si un détail diffère, le papier a été modifié.'),autre()])}
+  montrer('vert','oui',att?'Attestation authentique':'Reçu authentique','Ces informations doivent être les mêmes que sur votre document.',[fiche(d,lignes),autre()])}
 function aller(n){
   history.replaceState(null,'',location.pathname+'?n='+n);
   montrer('vert','','Vérification…','',[]);page.firstChild.prepend(el('div','tourne'));
