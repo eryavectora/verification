@@ -73,7 +73,7 @@ function periode(a,b){
 function montant(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ')+' FCFA'}
 function normal(t){
   t=(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  var m=/^(ATT|REC)([A-Z0-9]{4})([A-Z0-9]{4})$/.exec(t);return m?m[1]+'-'+m[2]+'-'+m[3]:''}
+  var m=/^(ATT|REC|FAC|DEV)([A-Z0-9]{4})([A-Z0-9]{4})$/.exec(t);return m?m[1]+'-'+m[2]+'-'+m[3]:''}
 function montrer(ton,genre,titre,texte,suite){
   page.style.setProperty('--ton','var(--'+ton+')');
   var e=el('div','etat');if(genre)e.append(sceau(genre));e.append(el('h1','',titre));if(texte)e.append(el('p','',texte));
@@ -84,17 +84,24 @@ function saisie(v){
   r.append(i,b);f.append(l,r);
   f.onsubmit=function(ev){ev.preventDefault();var n=normal(i.value);if(!n){erreurSaisie(i.value);return}aller(n)};
   return f}
-function erreurSaisie(v){montrer('or','quoi','Ce numéro n’est pas complet','Il ressemble à ATT-7K2M-9QXB pour une attestation, à REC-7K2M-9QXB pour un reçu.',[saisie(v)]);var i=document.getElementById('n');if(i)i.focus()}
+function erreurSaisie(v){montrer('or','quoi','Ce numéro n’est pas complet','Il ressemble à ATT-7K2M-9QXB pour une attestation, à REC-7K2M-9QXB pour un reçu, à FAC-7K2M-9QXB pour une facture.',[saisie(v)]);var i=document.getElementById('n');if(i)i.focus()}
 function autre(){var b=el('button','autre','Vérifier un autre document');b.type='button';b.onclick=accueil;return b}
 function accueil(){history.replaceState(null,'',location.pathname);montrer('vert','','Vérifier un document','Scannez le QR code avec l’appareil photo du téléphone, ou recopiez le numéro.',[saisie()])}
 function fiche(d,lignes){var l=el('dl');lignes.forEach(function(x){if(!x[1])return;var r=el('div',x[2]||'');r.append(el('dt','',x[0]),el('dd','',x[1]));l.append(r)});return l}
 function resultat(d,n){
   if(!d||!d.trouve){montrer('rouge','non','Document introuvable','Aucun document ne porte le numéro '+n+'. Vérifiez la saisie. S’il est bien écrit ainsi sur le papier, ce document n’a pas été délivré par nous.',[saisie(n)]);return}
-  var att=d.type==='attestation',lignes=att?[
-    ['Délivrée à',d.nom,'nom'],['Formation',d.formation],['Dates',periode(d.debut,d.fin)],['Par',d.entite],['Délivrée le',date(d.le)],['Numéro',d.numero]]
-   :[['Reçu de',d.nom,'nom'],['Montant',montant(d.montant)],['Pour',d.formation],['Par',d.entite],['Le',date(d.le)],['Numéro',d.numero]];
-  if(d.annule){montrer('rouge','non',att?'Cette attestation n’est plus valable':'Reçu annulé',att?'Elle a été annulée ou remplacée par une autre.':'Ce paiement a été annulé.',[fiche(d,lignes),autre()]);return}
-  montrer('vert','oui',att?'Attestation authentique':'Reçu authentique','Ces informations doivent être les mêmes que sur votre document.',[fiche(d,lignes),autre()])}
+  // [authentique, annule, explication si annule, ligne du nom]
+  var T={attestation:['Attestation authentique','Cette attestation n’est plus valable','Elle a été annulée ou remplacée par une autre.','Délivrée à'],
+    recu:['Reçu authentique','Reçu annulé','Ce paiement a été annulé.','Reçu de'],
+    facture:['Facture authentique','Facture annulée','Elle a été annulée par le vendeur.','Facturé à'],
+    acompte:['Facture d’acompte authentique','Facture d’acompte annulée','Elle a été annulée par le vendeur.','Facturé à'],
+    avoir:['Avoir authentique','Avoir annulé','Il a été annulé par le vendeur.','Au profit de'],
+    devis:['Devis authentique','Devis annulé','Il a été annulé par le vendeur.','Pour']}[d.type];
+  if(!T){montrer('or','quoi','Document reconnu','Cette page doit être mise à jour pour l’afficher.',[autre()]);return}
+  var att=d.type==='attestation',lignes=[[T[3],d.nom,'nom'],['Montant',att?'':montant(d.montant)],[att?'Formation':'Pour',d.formation],['Dates',att?periode(d.debut,d.fin):''],
+    ['Par',d.entite],[att?'Délivrée le':'Le',date(d.le)],['Numéro',d.numero]];
+  if(d.annule){montrer('rouge','non',T[1],T[2],[fiche(d,lignes),autre()]);return}
+  montrer('vert','oui',T[0],'Ces informations doivent être les mêmes que sur votre document.',[fiche(d,lignes),autre()])}
 function aller(n){
   history.replaceState(null,'',location.pathname+'?n='+n);
   montrer('vert','','Vérification…','',[]);page.firstChild.prepend(el('div','tourne'));
